@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Employee } from '../types';
-import { Users, Plus, Edit2, Trash2 } from 'lucide-react';
+import { Users, Plus, Edit2, Trash2, Link2, Check } from 'lucide-react';
 
 interface Props {
   employees: Employee[];
@@ -12,6 +12,14 @@ interface Props {
 export default function EmployeeManagement({ employees, onAdd, onUpdate, onDelete }: Props) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const handleCopyFormLink = () => {
+    const url = `${window.location.origin}/?form=employee-onboarding`;
+    navigator.clipboard.writeText(url);
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2500);
+  };
 
   const [formData, setFormData] = useState<Partial<Employee>>({
     name: '',
@@ -57,12 +65,21 @@ export default function EmployeeManagement({ employees, onAdd, onUpdate, onDelet
           <h2 className="text-2xl font-bold text-slate-800">Employee Management</h2>
           <p className="text-sm text-slate-500">Manage your workforce and roles.</p>
         </div>
-        <button
-          onClick={handleOpenNew}
-          className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition"
-        >
-          <Plus className="w-4 h-4" /> Add Employee
-        </button>
+        <div className="flex items-center gap-2.5">
+          <button
+            onClick={handleCopyFormLink}
+            className="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition cursor-pointer"
+          >
+            {copiedLink ? <Check className="w-4 h-4 text-emerald-600" /> : <Link2 className="w-4 h-4 text-indigo-500" />}
+            {copiedLink ? 'Form Link Copied!' : 'Copy Onboarding Form Link'}
+          </button>
+          <button
+            onClick={handleOpenNew}
+            className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition cursor-pointer"
+          >
+            <Plus className="w-4 h-4" /> Add Employee
+          </button>
+        </div>
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">

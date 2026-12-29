@@ -840,6 +840,107 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// --- WEBHOOKS: GOOGLE SHEETS & META ADS LEADS ---
+app.post('/api/webhooks/leads', async (req, res) => {
+  try {
+    const payload = Array.isArray(req.body) ? req.body : [req.body];
+    const inserted = [];
+    for (const item of payload) {
+      const name = item.name || item.full_name || item.Name || 'Unknown Lead';
+      const mobile = String(item.mobile || item.phone || item.phone_number || item.Mobile || '');
+      const source = item.source || 'Google Sheet';
+      const notes = [source ? `[${source}]` : '', item.notes || item.message || item.Notes || ''].filter(Boolean).join(' ');
+      const id = `lead-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+      const createdAt = new Date().toISOString();
+
+      await pool.query(
+        'INSERT INTO leads (id, name, mobile, notes, status, createdAt) VALUES (?, ?, ?, ?, ?, ?)',
+        [id, name, mobile, notes, 'New', createdAt]
+      );
+
+      const notifId = `notif-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+      await pool.query(
+        'INSERT INTO notifications (id, title, message, type, date, `read`) VALUES (?, ?, ?, ?, ?, ?)',
+        [notifId, `New Lead (${source})`, `Follow up with ${name} (${mobile || 'No phone'})`, 'info', createdAt, false]
+      );
+
+      inserted.push({ id, name, mobile, notes, status: 'New', createdAt });
+    }
+    res.json({ success: true, count: inserted.length, leads: inserted });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Meta Ads Webhook Verification
+app.get('/api/webhooks/meta-leads', (req, res) => {
+  const mode = req.query['hub.mode'];
+  const token = req.query['hub.verify_token'];
+  const challenge = req.query['hub.challenge'];
+  const verifyToken = process.env.META_VERIFY_TOKEN || 'skenetic_meta_verify';
+
+  if (mode === 'subscribe' && token === verifyToken) {
+    return res.status(200).send(challenge);
+  }
+  return res.sendStatus(403);
+});
+
+// Meta Ads Webhook Receiver
+app.post('/api/webhooks/meta-leads', async (req, res) => {
+  try {
+    const body = req.body;
+    const createdAt = new Date().toISOString();
+    let count = 0;
+
+    if (body && Array.isArray(body.entry)) {
+      for (const entry of body.entry) {
+        const changes = entry.changes || [];
+        for (const change of changes) {
+          const val = change.value || {};
+          const name = val.full_name || val.name || `Meta Lead ${val.leadgen_id || ''}`.trim();
+          const mobile = String(val.phone_number || val.mobile || '');
+          const notes = `[Meta Ads] Form: ${val.form_id || 'N/A'} | Ad: ${val.ad_id || 'N/A'}`;
+          const id = `lead-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+
+          await pool.query(
+            'INSERT INTO leads (id, name, mobile, notes, status, createdAt) VALUES (?, ?, ?, ?, ?, ?)',
+            [id, name, mobile, notes, 'New', createdAt]
+          );
+
+          const notifId = `notif-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+          await pool.query(
+            'INSERT INTO notifications (id, title, message, type, date, `read`) VALUES (?, ?, ?, ?, ?, ?)',
+            [notifId, 'New Meta Ads Lead', `Follow up with ${name} (${mobile || 'No phone'})`, 'info', createdAt, false]
+          );
+          count++;
+        }
+      }
+    } else if (body && (body.name || body.full_name || body.phone_number || body.mobile)) {
+      // Direct/test payload support
+      const name = body.full_name || body.name || 'Meta Ads Lead';
+      const mobile = String(body.phone_number || body.mobile || '');
+      const notes = `[Meta Ads] ${body.notes || body.campaign || ''}`.trim();
+      const id = `lead-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+
+      await pool.query(
+        'INSERT INTO leads (id, name, mobile, notes, status, createdAt) VALUES (?, ?, ?, ?, ?, ?)',
+        [id, name, mobile, notes, 'New', createdAt]
+      );
+
+      const notifId = `notif-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+      await pool.query(
+        'INSERT INTO notifications (id, title, message, type, date, `read`) VALUES (?, ?, ?, ?, ?, ?)',
+        [notifId, 'New Meta Ads Lead', `Follow up with ${name} (${mobile || 'No phone'})`, 'info', createdAt, false]
+      );
+      count = 1;
+    }
+
+    res.status(200).json({ success: true, count });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // --- BULK INIT (for testing / mocking) ---
 app.post('/api/bulk-init', async (req, res) => {
   res.json({ success: true, message: 'Not implemented' });

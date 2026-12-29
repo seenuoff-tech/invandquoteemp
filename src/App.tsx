@@ -30,6 +30,7 @@ import Accounts from './components/Accounts';
 import ClientPendingPayments from './components/ClientPendingPayments';
 import LeaveApprovalManagement from './components/LeaveApprovalManagement';
 import EmployeeSalaryManagement from './components/EmployeeSalaryManagement';
+import EmployeeOnboardingForm from './components/EmployeeOnboardingForm';
 
 // Icon Imports
 import {
@@ -55,6 +56,9 @@ import {
 } from 'lucide-react';
 
 export default function App() {
+  if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('form') === 'employee-onboarding') {
+    return <EmployeeOnboardingForm />;
+  }
   const [activeTab, setActiveTab] = useState('Dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<Employee | null>(null);
