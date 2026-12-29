@@ -859,10 +859,12 @@ app.post('/api/webhooks/leads', async (req, res) => {
       );
 
       const notifId = `notif-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-      await pool.query(
-        'INSERT INTO notifications (id, title, message, type, date, `read`) VALUES (?, ?, ?, ?, ?, ?)',
-        [notifId, `New Lead (${source})`, `Follow up with ${name} (${mobile || 'No phone'})`, 'info', createdAt, false]
-      );
+      try {
+        await pool.query(
+          'INSERT INTO notifications (id, title, message, type, date) VALUES (?, ?, ?, ?, ?)',
+          [notifId, `New Lead (${source})`, `Follow up with ${name} (${mobile || 'No phone'})`, 'info', createdAt]
+        );
+      } catch (_) {}
 
       inserted.push({ id, name, mobile, notes, status: 'New', createdAt });
     }
@@ -908,10 +910,12 @@ app.post('/api/webhooks/meta-leads', async (req, res) => {
           );
 
           const notifId = `notif-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-          await pool.query(
-            'INSERT INTO notifications (id, title, message, type, date, `read`) VALUES (?, ?, ?, ?, ?, ?)',
-            [notifId, 'New Meta Ads Lead', `Follow up with ${name} (${mobile || 'No phone'})`, 'info', createdAt, false]
-          );
+          try {
+            await pool.query(
+              'INSERT INTO notifications (id, title, message, type, date) VALUES (?, ?, ?, ?, ?)',
+              [notifId, 'New Meta Ads Lead', `Follow up with ${name} (${mobile || 'No phone'})`, 'info', createdAt]
+            );
+          } catch (_) {}
           count++;
         }
       }
@@ -928,10 +932,12 @@ app.post('/api/webhooks/meta-leads', async (req, res) => {
       );
 
       const notifId = `notif-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-      await pool.query(
-        'INSERT INTO notifications (id, title, message, type, date, `read`) VALUES (?, ?, ?, ?, ?, ?)',
-        [notifId, 'New Meta Ads Lead', `Follow up with ${name} (${mobile || 'No phone'})`, 'info', createdAt, false]
-      );
+      try {
+        await pool.query(
+          'INSERT INTO notifications (id, title, message, type, date) VALUES (?, ?, ?, ?, ?)',
+          [notifId, 'New Meta Ads Lead', `Follow up with ${name} (${mobile || 'No phone'})`, 'info', createdAt]
+        );
+      } catch (_) {}
       count = 1;
     }
 
